@@ -1,17 +1,102 @@
-<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>O&P Irigasi</title><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="css/app.css"><body><main><h1>Form</h1><select id="menu" class="full"><option value="tugas">Tugas</option><option value="lapkin">Lapkin</option><option value="raport">Raport</option></select><div id="v" class="full" style="display:grid;gap:12px"></div></main><script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script><script src="js/app.js"></script><script>
-shell('form');const V=$('#v'),menu=$('#menu');menu.value=location.hash.slice(1)||'tugas';menu.onchange=render;me&&render();
-async function render(){const m=menu.value,U=await get('user'),L=(await db('readonly',s=>s.getAll())).filter(x=>!x.presensi&&lihat(x)),T=tugas();let h='';
-if(m=='tugas'){if(atasan(me.role)){const c=U.filter(u=>u.di&&(me.role!='Staf Pengamat'||u.di==me.di&&(['PPA','Pekarya'].includes(u.role)||u.id==me.id)));
-h+=`<div class="card"><h2>Beri tugas</h2><input id="j" placeholder="Judul tugas"><select id="s" multiple size="6">${c.map(u=>`<option value="${u.id}">${esc(u.nama)} (${u.role}, ${u.di})</option>`).join('')}</select><button id="k">Kirim tugas</button></div>`}
-h+=T.filter(lihat).map(t=>`<div class="card"><b>${esc(t.judul)}</b><br>${esc(t.nama)}: ${t.status}${t.u==me.id&&['Baru','Ditolak'].includes(t.status)?`<a class="btn" href="kamera.html?t=${t.id}">Ambil foto 0-50-100</a>`:''}</div>`).join('')||'<div class="card">Belum ada tugas.</div>'}
-if(m=='lapkin'){if(me.role=='POB')h+=`<div class="card"><h2>Debit limpasan bendung</h2><input id="tm" type="number" step="any" placeholder="Tinggi limpasan (cm)"><input id="q" type="number" step="any" placeholder="Debit (m³/detik)"><button id="d">Simpan debit</button></div>`;
-h+=L.map(x=>`<div class="card"><b>${esc(x.judul)}</b><br>${esc(x.nama)}, ${x.waktu}: ${x.status}<div class="thumbs">${x.foto.map(f=>`<img src="${f}">`).join('')}</div>${Object.entries(x.isi).map(([a,b])=>`<div>${a}: ${esc(b)}</div>`).join('')}${x.status=='Menunggu'&&(me.role=='Staf Pengamat'&&x.u!=me.id||me.role=='Pimpinan'&&x.u.includes('-SP-'))?`<button data-id="${x.id}" data-s="Disetujui">Setujui</button><button data-id="${x.id}" data-s="Ditolak">Tolak</button>`:''}</div>`).join('')}
-if(m=='raport'){h+=U.filter(u=>u.di&&lihat({di:u.di,u:u.id})).map(u=>{const t=T.filter(x=>x.u==u.id);if(!t.length)return'';const p=Math.round(100*t.filter(x=>x.status=='Disetujui').length/t.length),hk=p>90?2:p>=70?1:0,pk=+(localStorage.getItem('pk'+u.id)??1);
-const pred=hk==2&&pk==2?'Sangat Baik':!hk&&!pk?'Sangat Kurang':!hk?'Butuh Perbaikan':!pk?'Kurang':'Baik';
-return`<div class="card"><b>${esc(u.nama)}</b><br>Hasil kerja: ${p}% tugas disetujui<br>Predikat: <b>${pred}</b>${me.role=='Staf Pengamat'&&u.id!=me.id?`<select data-pk="${u.id}">${['Di bawah','Sesuai','Di atas'].map((n,i)=>`<option value="${i}" ${i==pk?'selected':''}>Perilaku: ${n} ekspektasi</option>`).join('')}</select>`:''}</div>`}).join('')||'<div class="card">Raport muncul setelah ada tugas.</div>'}
-V.innerHTML=h;
-$('#k')&&($('#k').onclick=()=>{const j=$('#j').value.trim(),s=[...$('#s').selectedOptions];if(!j||!s.length)return;saveT(T.concat(s.map((o,i)=>{const u=U.find(x=>x.id==o.value);return{id:Date.now()+'-'+i,judul:j,u:u.id,nama:u.nama,di:u.di,status:'Baru'}})));render()});
-$('#d')&&($('#d').onclick=async()=>{if(!$('#tm').value||!$('#q').value)return;await db('readwrite',s=>s.put({id:''+Date.now(),judul:'Debit limpasan',u:me.id,nama:me.nama,di:me.di,waktu:new Date().toLocaleString('id-ID'),status:'Menunggu',foto:[],isi:{'Tinggi (cm)':$('#tm').value,'Debit (m³/d)':$('#q').value}}));render()});
-V.querySelectorAll('[data-s]').forEach(b=>b.onclick=async()=>{const x=L.find(l=>l.id==b.dataset.id);x.status=b.dataset.s;await db('readwrite',s=>s.put(x));saveT(T.map(t=>t.id==x.id?{...t,status:x.status}:t));render()});
-V.querySelectorAll('[data-pk]').forEach(s=>s.onchange=()=>{localStorage.setItem('pk'+s.dataset.pk,s.value);render()})}
-</script>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#F2F2F7" id="metaThemeColor">
+  <title>Form - BBWS Brantas</title>
+
+  <!-- Default Awal: Light Mode (kecuali user pernah memilih Dark Mode) -->
+  <script>
+    (function() {
+      const saved = localStorage.getItem('bbws_theme');
+      const theme = saved === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', theme);
+      const meta = document.getElementById('metaThemeColor');
+      if (meta) meta.setAttribute('content', theme === 'dark' ? '#000000' : '#F2F2F7');
+    })();
+  </script>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.453.0/dist/umd/lucide.min.js"></script>
+  
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: ['selector', '[data-theme="dark"]'],
+      theme: {
+        extend: {
+          fontFamily: { 
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'sans-serif'], 
+            mono: ['"SF Mono"', 'JetBrains Mono', 'monospace'] 
+          },
+          colors: {
+            pupr: { navy: '#0F172A', deep: '#1E3A8A', blue: '#1D4ED8', gold: '#F59E0B', amber: '#FBBF24' },
+            ios: { bg: '#F2F2F7', card: '#FFFFFF', label: '#1C1C1E', secondary: '#8E8E93', blue: '#007AFF' }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Design System -->
+  <link rel="stylesheet" href="assets/css/design-system.css">
+
+  <style>
+    /* HERO SECTION (STRETCHY HEADER ON OVERSCROLL) */
+    .hero-section {
+      background: linear-gradient(145deg, #1E3A8A 0%, #1D4ED8 55%, #2563EB 100%);
+      border-radius: 26px;
+      position: relative;
+      color: white;
+      min-height: 215px;
+      overflow: visible;
+      box-shadow: 0 16px 32px -10px rgba(29, 78, 216, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+      transform-origin: top center;
+      will-change: transform;
+    }
+    .hero-bg-overlay {
+      position: absolute; inset: 0; border-radius: 26px;
+      overflow: hidden; pointer-events: none; z-index: 0;
+    }
+    .hero-bg-overlay::after {
+      content: ''; position: absolute; right: -20px; top: -30px; width: 240px; height: 240px;
+      background: radial-gradient(circle, rgba(255,255,255,0.18) 0%, transparent 70%);
+    }
+    .hero-content {
+      position: relative; z-index: 10;
+      padding: 28px 36px 28px 40px;
+      width: 62%; max-width: 560px;
+    }
+    .hero-img {
+      position: absolute; right: 12px; bottom: 0;
+      height: 114%; max-height: 250px;
+      object-fit: contain; object-position: bottom right;
+      pointer-events: none; z-index: 5;
+      border-bottom-right-radius: 26px;
+      filter: drop-shadow(-6px 8px 14px rgba(15, 23, 42, 0.28));
+      transform-origin: bottom center;
+      will-change: transform;
+    }
+    @media (max-width: 640px) {
+      .hero-section { min-height: 205px; margin-top: 10px; }
+      .hero-content { width: 65%; max-width: none; padding: 20px 16px 20px 22px; }
+      .hero-img { height: 112%; max-height: 228px; right: -15px; bottom: 0; }
+    }
+  </style>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="manifest" href="manifest.json">
+</head>
+<body class="font-sans antialiased"><div id="app-sidebar"></div><div id="app-header"></div><main class="main-content lg:ml-64 p-4 pt-6 max-w-3xl grid gap-3"><a href="tugas.html" class="ios-card p-5 flex items-center gap-4 ios-tap"><i data-lucide="clipboard-list" class="w-8 h-8 text-[#007AFF]"></i><span><b class="block text-lg">Tugas</b><span class="text-sm text-[var(--text-sec)]">Lihat dan beri tugas</span></span></a><a href="laporan.html" class="ios-card p-5 flex items-center gap-4 ios-tap"><i data-lucide="file-text" class="w-8 h-8 text-[#007AFF]"></i><span><b class="block text-lg">Lapkin</b><span class="text-sm text-[var(--text-sec)]">Isi dan kirim laporan kerja</span></span></a><a href="raport.html" class="ios-card p-5 flex items-center gap-4 ios-tap"><i data-lucide="bar-chart-2" class="w-8 h-8 text-[#007AFF]"></i><span><b class="block text-lg">Raport</b><span class="text-sm text-[var(--text-sec)]">Nilai kinerja</span></span></a></main><div id="app-bottom-nav"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script type="module">
+import { requireAuth } from './assets/js/guard.js';
+import { renderLayout } from './assets/js/layout.js';
+const p = await requireAuth();
+if (p) { renderLayout('form', 'Form', p); window.lucide?.createIcons(); }
+</script></body></html>
