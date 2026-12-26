@@ -1,0 +1,6 @@
+Tahap 1 (demo, data tersimpan di perangkat ini saja).
+1. Taruh logo resmi di assets/logo.png
+2. Unggah isi folder ke hosting HTTPS (Netlify/GitHub Pages), atau lokal: python -m http.server
+3. Login: ID Petugas atau ADMIN/PIMPINAN, password 123456
+PERHATIAN: data/user.json berisi nama pegawai dan bisa dibaca siapa saja yang punya tautan.
+Belum ada: kirim ke Apps Script/Drive, CRUD admin, login aman, penilaian presensi.

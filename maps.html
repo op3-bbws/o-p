@@ -1,0 +1,6 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>O&P Irigasi</title><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="css/app.css"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"><body><div id="map" style="position:fixed;inset:0"></div><script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script><script src="js/app.js"></script><script>
+shell('maps');const map=L.map('map').setView([-8.38,114.16],11);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+me&&get('aset').then(A=>A.filter(a=>me.role=='POB'?a.di=='Baru':me.role=='Pekarya'?a.j=='SALURAN'&&a.di==me.di:lihat(a)).forEach(a=>{try{const c=/rusak|kerusakan/i.test(a.c)?'#d62839':'#0b2a5b';
+const g=a.k.trim().startsWith('[')?L.polyline(JSON.parse(a.k),{color:'#0a8fb0',weight:4}):L.circleMarker(a.k.split(',').map(Number),{radius:7,color:c,fillOpacity:.8});
+g.bindPopup(`<b>${esc(a.n)}</b><br>${esc(a.c)}${a.v.startsWith('https://www.google.com/maps/')?`<br><a href="${esc(a.v)}" target="_blank">Lihat 360</a>`:''}`).addTo(map)}catch(e){}}))
+</script>

@@ -1,0 +1,19 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>O&P Irigasi</title><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="css/app.css"><body><main><select id="tp" class="full"><option>Tugas</option><option>Inspeksi</option><option>Presensi</option></select><video id="vd" class="full" autoplay playsinline muted style="width:100%;border-radius:22px"></video><button id="s" class="full">Ambil foto</button><div id="th" class="thumbs full"></div><div id="f" class="full"></div></main><script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script><script src="js/app.js"></script><script>
+shell('form');const q=new URLSearchParams(location.search),P=q.get('p'),T=tugas().find(t=>t.id==q.get('t')&&t.u==me?.id),foto=[];let pos;if(P)$('#tp').value='Presensi';
+const label=()=>$('#s').textContent=P?'Ambil foto presensi':'Ambil foto '+[0,50,100][foto.length]+'%';label();
+navigator.geolocation.watchPosition(p=>pos=p.coords,()=>{},{enableHighAccuracy:true});
+navigator.mediaDevices.getUserMedia({video:{facingMode:P?'user':'environment',width:{ideal:1280}}}).then(s=>$('#vd').srcObject=s).catch(()=>alert('Izinkan akses kamera.'));
+const now=()=>new Date().toLocaleString('id-ID'),base=()=>({u:me.id,nama:me.nama,di:me.di,waktu:now(),foto});
+$('#s').onclick=async()=>{const v=$('#vd');if(!P&&!T)return alert('Buka kamera dari menu Tugas.');if(!pos||!v.videoWidth)return alert('Menunggu kamera dan GPS.');
+const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;const x=c.getContext('2d');x.drawImage(v,0,0);
+const f=Math.max(14,Math.min(c.width,c.height)/32),t=[$('#tp').value+(P?' '+P:' '+[0,50,100][foto.length]+'%'),T?.judul||'',`${me.nama} (${me.id})`,'D.I '+me.di,`${pos.latitude.toFixed(6)}, ${pos.longitude.toFixed(6)} ±${Math.round(pos.accuracy)} m`,now()].filter(Boolean);
+x.fillStyle='rgba(11,42,91,.65)';x.fillRect(0,c.height-f*1.35*t.length-f,c.width,f*1.35*t.length+f);x.font=`600 ${f}px sans-serif`;x.fillStyle='#fff';t.forEach((s,i)=>x.fillText(s,f,c.height-f*1.35*(t.length-i-1)-f*.7));
+foto.push(c.toDataURL('image/jpeg',.7));$('#th').innerHTML=foto.map(f=>`<img src="${f}">`).join('');
+if(P){await db('readwrite',s=>s.put({id:''+Date.now(),presensi:P,...base()}));return location.href='presensi.html'}
+if(foto.length<3)return label();$('#s').hidden=true;
+const A=(await get('aset')).filter(a=>me.role=='Pekarya'?a.j=='SALURAN'&&a.di.includes(me.di):a.u==me.id);
+$('#f').innerHTML=`<div class="card"><select id="a"><option value="">${me.role=='Pekarya'?'Pilih ruas saluran':'Pilih pintu'}</option>${A.map(a=>`<option>${esc(a.n)}</option>`).join('')}</select><textarea id="u" placeholder="Uraian pekerjaan"></textarea>${me.role=='PPA'?'<input id="q" type="number" step="any" placeholder="Debit di pintu (liter/detik)">':''}<textarea id="r" placeholder="Kerusakan"></textarea><textarea id="k" placeholder="Kendala"></textarea><button id="kirim">Kirim laporan</button></div>`;
+$('#kirim').onclick=async()=>{if(!$('#u').value.trim())return alert('Isi uraian pekerjaan.');
+await db('readwrite',s=>s.put({id:T.id,judul:T.judul,status:'Menunggu',...base(),isi:{Lokasi:$('#a').value,Uraian:$('#u').value,...($('#q')&&{'Debit (l/d)':$('#q').value}),Kerusakan:$('#r').value,Kendala:$('#k').value}}));
+saveT(tugas().map(t=>t.id==T.id?{...t,status:'Menunggu'}:t));location.href='form.html#lapkin'}}
+</script>
